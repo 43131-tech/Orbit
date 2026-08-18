@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ORBIT</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@300;400;500;600&display=swap');
+
+    :root {
+      --bg: #070a11;
+      --panel: #0f1420;
+      --panel-2: #141b2c;
+      --text: #e6ecf6;
+      --muted: #6c7688;
+      --cyan: #4fd8e8;
+      --amber: #ffb454;
+      --line: #1e2636;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+    }
+
+    body {
+      background: radial-gradient(ellipse at 50% -10%, #0d1420 0%, #070a11 55%, #04050a 100%);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* starfield */
+    #stars {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 520px;
+      padding: 28px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 10px;
+      position: relative;
+      width: 100%;
+    }
+
+    .brand {
+      font-family: 'Space Mono', monospace;
+      letter-spacing: 0.35em;
+      font-size: 13px;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+
+    .sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+      letter-spacing: 0.05em;
+    }
+
+    .gear {
+      position: absolute;
+      right: 0;
+      top: -2px;
+      background: none;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .gear:hover {
+      color: var(--cyan);
+      border-color: var(--cyan);
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 5, 10, 0.85);
+      z-index: 10;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 22px;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .modal h3 {
+      font-family: 'Space Mono', monospace;
+      font-size: 13px;
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
+    .modal p {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 12px;
+    }
+
+    .modal a {
+      color: var(--cyan);
+    }
+
+    .modal input[type=password] {
+      width: 100%;
+      background: #0a0e17;
+      border: 1px solid var(--line);
+      color: var(--text);
+      padding: 11px 13px;
+      border-radius: 9px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .modal-actions button {
+      padding: 9px 16px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .btn-save {
+      background: var(--cyan);
+      color: #04070c;
+      font-weight: bold;
+    }
+
+    .btn-cancel {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+
+    /* Orb / HUD ring */
+    .orb-stage {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      margin: 26px auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+    }
+
+    .ring.r1 {
+      width: 220px;
+      height: 220px;
+    }
+
+    .ring.r2 {
+      width: 180px;
+      height: 180px;
+      border-style: dashed;
+      opacity: 0.5;
+    }
+
+    .ring.sweep {
+      width: 220px;
+      height: 220px;
+      border: 1px solid transparent;
+      border-top-color: var(--cyan);
+      animation: spin 5s linear infinite;
+      opacity: 0.7;
+    }
+
+    .core {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 35%, #1a2438, #0a0e17 70%);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 40px rgba(79, 216, 232, 0.08), inset 0 0 30px rgba(0, 0, 0, 0.6);
+      transition: box-shadow .3s ease, transform .3s ease;
+    }
+
+    .core-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+    }
+
+    .orb-stage.listening .core {
+      box-shadow: 0 0 60px rgba(79, 216, 232, 0.35), inset 0 0 30px rgba(0, 0, 0, 0.6);
+      transform: scale(1.04);
+    }
+
+    .orb-stage.listening .ring.sweep {
+      animation-duration: 1.4s;
+      border-top-color: var(--cyan);
+    }
+
+    .orb-stage.speaking .core {
+      box-shadow: 0 0 60px rgba(255, 180, 84, 0.35), inset 0 0 30px rgba(0, 0, 0, 0.6);
+    }
+
+    .orb-stage.speaking .ring.sweep {
+      border-top-color: var(--amber);
+      animation-duration: 0.9s;
+    }
+
+    .orb-stage.thinking .core-dot {
+      animation: pulse 0.8s ease-in-out infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.3; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.3); }
+    }
+
+    .status {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 18px;
+      min-height: 16px;
+      text-align: center;
+    }
+
+    .status.on {
+      color: var(--cyan);
+    }
+
+    /* log */
+    .log {
+      width: 100%;
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 2px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 38vh;
+    }
+
+    .msg {
+      max-width: 88%;
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-bottom-right-radius: 3px;
+    }
+
+    .msg.ai {
+      align-self: flex-start;
+      background: transparent;
+      border: 1px solid rgba(79, 216, 232, 0.25);
+      border-bottom-left-radius: 3px;
+    }
+
+    .msg .tag {
+      font-family: 'Space Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 3px;
+      text-transform: uppercase;
+    }
+
+    /* controls */
+    .controls {
+      width: 100%;
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input[type=text] {
+      flex: 1;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+      font-family: 'Inter', sans-serif;
+    }
+
+    input[type=text]:focus {
+      border-color: var(--cyan);
+    }
+
+    button {
+      font-family: 'Space Mono', monospace;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      transition: all .15s ease;
+    }
+
+    .send-btn {
+      background: var(--panel-2);
+      color: var(--cyan);
+      border: 1px solid var(--line);
+      padding: 12px 16px;
+      font-size: 13px;
+    }
+
+    .send-btn:hover {
+      border-color: var(--cyan);
+    }
+
+    .mic-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 18px;
+    }
+
+    .mic-btn.active {
+      background: rgba(79, 216, 232, 0.15);
+      border-color: var(--cyan);
+      box-shadow: 0 0 16px rgba(79, 216, 232, 0.3);
+    }
+
+    .mic-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .foot-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      letter-spacing: 0.05em;
+    }
+
+    .toggle input {
+      accent-color: var(--cyan);
+    }
+
+    .note {
+      font-size: 10px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stars"></canvas>
+
+  <div class="wrap">
+    <header>
+      <button class="gear" id="gearBtn" title="ตั้งค่า API key">⚙</button>
+      <div class="brand">ORBIT</div>
+      <div class="sub">ผู้ช่วย AI ประจำภารกิจอวกาศ</div>
+    </header>
+
+    <div class="orb-stage" id="orbStage">
+      <div class="ring r1"></div>
+      <div class="ring r2"></div>
+      <div class="ring sweep"></div>
+      <div class="core"><div class="core-dot"></div></div>
+    </div>
+    <div class="status" id="statusText">พร้อมรับคำสั่ง</div>
+
+    <div class="log" id="log"></div>
+
+    <div class="controls">
+      <div class="row">
+        <button class="mic-btn" id="micBtn" title="พูด">🎤</button>
+        <input type="text" id="textInput" placeholder="พิมพ์คำสั่งหรือคำถาม...">
+        <button class="send-btn" id="sendBtn">ส่ง</button>
+      </div>
+      <div class="foot-row">
+        <label class="toggle"><input type="checkbox" id="voiceOut" checked> เสียงตอบกลับ</label>
+        <label class="toggle"><input type="checkbox" id="thaiLang" checked> ฟังภาษาไทย</label>
+      </div>
+      <div class="note" id="supportNote">กด ⚙ มุมบนเพื่อใส่ API key ของคุณ</div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <h3>ตั้งค่า API Key</h3>
+      <p>
+        Orbit ต้องใช้ Anthropic API key ของคุณเองในการทำงานบนเว็บนี้ (ไม่ผ่าน Claude.ai)<br>
+        1. ไปที่ <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a><br>
+        2. สร้าง API key แล้วก็อปมาวางด้านล่าง<br>
+        key จะถูกเก็บไว้ในเบราว์เซอร์ของคุณเท่านั้น (localStorage) ไม่ส่งไปที่ไหนอื่นนอกจาก Anthropic โดยตรง
+      </p>
+      <input type="password" id="apiKeyInput" placeholder="sk-ant-...">
+      <div class="modal-actions">
+        <button class="btn-cancel" id="modalCancel">ปิด</button>
+        <button class="btn-save" id="modalSave">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Starfield ----------
+    const canvas = document.getElementById('stars');
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    const stars = Array.from({ length: 140 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.2 + 0.2,
+      a: Math.random(),
+      s: Math.random() * 0.015 + 0.003
+    }));
+
+    function drawStars() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#04050a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      stars.forEach(s => {
+        s.a += s.s;
+        if (s.a > 1 || s.a < 0) s.s *= -1;
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(180,210,255,${Math.abs(Math.sin(s.a)) * 0.8})`;
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      requestAnimationFrame(drawStars);
+    }
+    drawStars();
+
+    // ---------- State ----------
+    const orbStage = document.getElementById('orbStage');
+    const statusText = document.getElementById('statusText');
+    const log = document.getElementById('log');
+    const micBtn = document.getElementById('micBtn');
+    const textInput = document.getElementById('textInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const voiceOut = document.getElementById('voiceOut');
+    const thaiLang = document.getElementById('thaiLang');
+    const supportNote = document.getElementById('supportNote');
+
+    let history = [];
+    let isBusy = false;
+
+    function setState(state) { // idle | listening | thinking | speaking
+      orbStage.classList.remove('listening', 'thinking', 'speaking');
+      statusText.classList.remove('on');
+      if (state === 'listening') {
+        orbStage.classList.add('listening');
+        statusText.textContent = 'กำลังฟัง...';
+        statusText.classList.add('on');
+      } else if (state === 'thinking') {
+        orbStage.classList.add('thinking');
+        statusText.textContent = 'กำลังประมวลผล...';
+        statusText.classList.add('on');
+      } else if (state === 'speaking') {
+        orbStage.classList.add('speaking');
+        statusText.textContent = 'กำลังตอบ...';
+        statusText.classList.add('on');
+      } else {
+        statusText.textContent = 'พร้อมรับคำสั่ง';
+      }
+    }
+
+    function addMsg(role, text, isError) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + (role === 'user' ? 'user' : 'ai');
+      const safe = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const bodyHtml = isError
+        ? `<pre style="white-space:pre-wrap; word-break:break-word; font-family:'Space Mono',monospace; font-size:11px; color:#ffb454; margin:0;">${safe}</pre>`
+        : safe;
+      div.innerHTML = `<span class="tag">${role === 'user' ? 'คุณ' : 'ORBIT'}</span>${bodyHtml}`;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    // ---------- Speech recognition ----------
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+
+    if (SR) {
+      recognition = new SR();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.onstart = () => setState('listening');
+      recognition.onerror = () => setState('idle');
+      recognition.onend = () => { if (!isBusy) setState('idle'); };
+      recognition.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        textInput.value = transcript;
+        handleSend();
+      };
+    } else {
+      micBtn.disabled = true;
+      supportNote.textContent = 'เบราว์เซอร์นี้ไม่รองรับการพูด ใช้พิมพ์แทนได้';
+    }
+
+    micBtn.addEventListener('click', () => {
+      if (!recognition || isBusy) return;
+      recognition.lang = thaiLang.checked ? 'th-TH' : 'en-US';
+      try { recognition.start(); } catch (e) {}
+    });
+
+    // ---------- Text to speech ----------
+    function speak(text) {
+      if (!voiceOut.checked || !window.speechSynthesis) { setState('idle'); return; }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = /[ก-๙]/.test(text) ? 'th-TH' : 'en-US';
+      utter.rate = 1.02;
+      utter.onstart = () => setState('speaking');
+      utter.onend = () => setState('idle');
+      utter.onerror = () => setState('idle');
+      window.speechSynthesis.speak(utter);
+    }
+
+    // ---------- Claude call ----------
+    const SYSTEM_PROMPT = `คุณคือ ORBIT ผู้ช่วย AI สไตล์ Jarvis ประจำภารกิจอวกาศ บุคลิก: ฉลาด กระชับ มั่นใจ มีอารมณ์ขันแห้งๆ เล็กน้อย พูดจาเหมือนระบบ AI ในยานอวกาศที่ภักดีต่อผู้ใช้
+กติกาการตอบ:
+- ตอบเป็นภาษาไทยเป็นหลัก (ถ้าผู้ใช้พิมพ์อังกฤษ ให้ตอบอังกฤษ)
+- ตอบสั้น กระชับ เหมาะกับการอ่าน/ฟังเร็วๆ (2-4 ประโยคต่อครั้ง เว้นแต่ผู้ใช้ขอรายละเอียดเพิ่ม)
+- มีความรู้เรื่องอวกาศ ดาราศาสตร์ ยานอวกาศ ภารกิจสำรวจ เป็นพิเศษ แต่ช่วยเรื่องทั่วไปได้ด้วยเหมือนผู้ช่วยส่วนตัว
+- ห้ามใช้ markdown หนักๆ (ไม่มี ##, ตาราง) เพราะข้อความนี้จะถูกอ่านออกเสียงด้วย ใช้ประโยคปกติ
+- ห้ามอวดอ้างว่ามีข้อมูลเรียลไทม์จากยานอวกาศจริง ถ้าถูกถามเรื่องเหตุการณ์ปัจจุบันที่ไม่แน่ใจ ให้บอกตรงๆ ว่าไม่แน่ใจข้อมูลล่าสุด`;
+
+    // ---------- API key management ----------
+    const gearBtn = document.getElementById('gearBtn');
+    const modalOverlay = document.getElementById('modalOverlay');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const modalSave = document.getElementById('modalSave');
+    const modalCancel = document.getElementById('modalCancel');
+
+    function getApiKey() { return localStorage.getItem('orbit_api_key') || ''; }
+    function openModal() { apiKeyInput.value = getApiKey(); modalOverlay.classList.add('open'); }
+    function closeModal() { modalOverlay.classList.remove('open'); }
+
+    gearBtn.addEventListener('click', openModal);
+    modalCancel.addEventListener('click', closeModal);
+    modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModal(); });
+    modalSave.addEventListener('click', () => {
+      localStorage.setItem('orbit_api_key', apiKeyInput.value.trim());
+      closeModal();
+    });
+
+    if (!getApiKey()) { setTimeout(openModal, 400); }
+
+    async function callClaude(userText) {
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        openModal();
+        throw new Error('ยังไม่ได้ใส่ API key — กรุณากรอกในหน้าต่างตั้งค่า');
+      }
+
+      const messages = [...history, { role: 'user', content: userText }];
+      let response;
+
+      try {
+        response = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-api-key": apiKey,
+            "anthropic-version": "2023-06-01",
+            "anthropic-dangerous-direct-browser-access": "true"
+          },
+          body: JSON.stringify({
+            model: "claude-3-5-sonnet-20241022",
+            max_tokens: 1000,
+            system: SYSTEM_PROMPT,
+            messages: messages
+          })
+        });
+      } catch (networkErr) {
+        throw new Error('เครือข่ายผิดพลาด: ' + networkErr.message);
+      }
+
+      let rawText;
+      try {
+        rawText = await response.text();
+      } catch (readErr) {
+        throw new Error('อ่าน response ไม่ได้: ' + readErr.message);
+      }
+
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch (parseErr) {
+        const shown = rawText.length > 800 ? rawText.slice(0, 800) + '...' : rawText;
+        throw new Error('ไม่ใช่ JSON (สถานะ ' + response.status + '):\n' + shown);
+      }
+
+      if (!response.ok) {
+        const msg = (data && data.error && data.error.message) ? data.error.message : JSON.stringify(data);
+        throw new Error('API error (' + response.status + '): ' + msg);
+      }
+
+      const text = (data.content || []).map(b => b.text || '').join('\n').trim();
+      return text || '(ไม่มีการตอบกลับ)';
+    }
+
+    async function handleSend() {
+      const val = textInput.value.trim();
+      if (!val || isBusy) return;
+
+      isBusy = true;
+      textInput.value = '';
+      addMsg('user', val);
+      history.push({ role: 'user', content: val });
+      setState('thinking');
+
+      try {
+        const reply = await callClaude(val);
+        history.push({ role: 'assistant', content: reply });
+        addMsg('ai', reply);
+        isBusy = false;
+        speak(reply);
+      } catch (err) {
+        console.error(err);
+        addMsg('ai', err.message, true);
+        isBusy = false;
+        setState('idle');
+      }
+    }
+
+    sendBtn.addEventListener('click', handleSend);
+    textInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleSend(); });
+
+    // Greeting
+    addMsg('ai', 'ระบบ ORBIT พร้อมทำงานครับ มีภารกิจอะไรให้ช่วยไหม?');
+  </script>
+</body>
+</html>
