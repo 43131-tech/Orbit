@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ORBIT — Space Intelligence System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #070b14;
+    --bg-deep: #04060c;
+    --panel: rgba(15, 24, 38, 0.6);
+    --panel-border: rgba(77, 216, 232, 0.22);
+    --cyan: #4dd8e8;
+    --cyan-dim: rgba(77, 216, 232, 0.45);
+    --amber: #f0a857;
+    --amber-dim: rgba(240, 168, 87, 0.45);
+    --green: #6ee7a8;
+    --text: #e7eef5;
+    --text-muted: #6b7a8f;
+    --danger: #e8636b;
+    --font-display: 'Michroma', sans-serif;
+    --font-body: 'IBM Plex Sans', 'IBM Plex Sans Thai', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+
+  html, body {
+    height: 100%;
+    background: radial-gradient(ellipse at 50% -10%, #0d1626 0%, var(--bg) 45%, var(--bg-deep) 100%);
+    color: var(--text);
+    font-family: var(--font-body);
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 20px 30px, rgba(255,255,255,0.35), transparent),
+      radial-gradient(1px 1px at 140px 90px, rgba(255,255,255,0.25), transparent),
+      radial-gradient(1.5px 1.5px at 260px 40px, rgba(255,255,255,0.3), transparent),
+      radial-gradient(1px 1px at 340px 160px, rgba(255,255,255,0.2), transparent),
+      radial-gradient(1px 1px at 60px 200px, rgba(255,255,255,0.3), transparent),
+      radial-gradient(1.5px 1.5px at 400px 260px, rgba(255,255,255,0.25), transparent);
+    background-repeat: repeat;
+    background-size: 420px 300px;
+    opacity: 0.5;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 20px clamp(16px, 3vw, 40px) 24px;
+    gap: 16px;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--panel-border);
+    padding-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .brand h1 {
+    font-family: var(--font-display);
+    font-size: clamp(20px, 3vw, 28px);
+    letter-spacing: 4px;
+    color: var(--cyan);
+    text-shadow: 0 0 18px rgba(77,216,232,0.35);
+  }
+  .brand span {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+  #clock {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+  }
+
+  /* Layout grid */
+  .grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(220px, 300px) minmax(260px, 420px) minmax(260px, 1fr);
+    gap: 16px;
+    align-items: stretch;
+  }
+  @media (max-width: 980px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 4px;
+    clip-path: polygon(0 12px, 12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+    padding: 16px;
+    backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .panel-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-title::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan);
+    border-radius: 50%;
+  }
+
+  /* Telemetry panel */
+  .telemetry-row {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    padding: 7px 0;
+    border-bottom: 1px dashed rgba(255,255,255,0.06);
+  }
+  .telemetry-row .label { color: var(--text-muted); letter-spacing: 0.5px; }
+  .telemetry-row .value { color: var(--text); }
+  .telemetry-row .value.hi { color: var(--amber); }
+  #refreshTelemetry {
+    margin-top: 12px;
+    background: transparent;
+    border: 1px solid var(--panel-border);
+    color: var(--cyan);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    padding: 8px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+  #refreshTelemetry:hover { background: rgba(77,216,232,0.1); }
+
+  .apod-thumb {
+    margin-top: 14px;
+    border: 1px solid var(--panel-border);
+    padding: 8px;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    display: none;
+  }
+  .apod-thumb img { width: 100%; display: block; margin-bottom: 6px; border: 1px solid rgba(255,255,255,0.08); }
+  .apod-thumb.show { display: block; }
+
+  /* Core panel */
+  .core-panel { align-items: center; justify-content: center; gap: 18px; text-align: center; }
+  .core-wrap { position: relative; width: 220px; height: 220px; }
+  .core-wrap svg { width: 100%; height: 100%; }
+  .ring { fill: none; stroke: var(--cyan-dim); stroke-width: 1; }
+  .ring-outer { transform-origin: 110px 110px; animation: spin 18s linear infinite; }
+  .ring-mid { transform-origin: 110px 110px; animation: spin 12s linear infinite reverse; }
+  .ring-tick { stroke: var(--cyan-dim); stroke-width: 2; }
+  .core-center {
+    fill: var(--bg);
+    stroke: var(--cyan);
+    stroke-width: 1.5;
+  }
+  .core-dot {
+    fill: var(--cyan);
+    filter: drop-shadow(0 0 10px var(--cyan));
+    animation: breathe 3.4s ease-in-out infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes breathe { 0%,100% { r: 20; opacity: 0.85; } 50% { r: 26; opacity: 1; } }
+
+  .core-wrap.listening .core-dot { fill: var(--amber); filter: drop-shadow(0 0 14px var(--amber)); animation: pulse-fast 0.9s ease-in-out infinite; }
+  .core-wrap.listening .ring-outer, .core-wrap.listening .ring-mid { animation-duration: 3s; }
+  @keyframes pulse-fast { 0%,100% { r: 18; } 50% { r: 30; } }
+
+  .core-wrap.thinking .ring-outer { animation-duration: 2s; }
+  .core-wrap.thinking .ring-mid { animation-duration: 1.4s; }
+  .core-wrap.thinking .core-dot { fill: var(--cyan); animation: pulse-fast 0.6s ease-in-out infinite; }
+
+  .core-wrap.speaking .core-dot { fill: var(--green); filter: drop-shadow(0 0 14px var(--green)); animation: pulse-fast 0.35s ease-in-out infinite; }
+
+  .core-wrap.error .core-dot { fill: var(--danger); filter: drop-shadow(0 0 14px var(--danger)); animation: none; }
+
+  #statusText {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: var(--cyan);
+    text-transform: uppercase;
+    min-height: 16px;
+  }
+  #statusSub {
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--text-muted);
+    max-width: 260px;
+  }
+
+  .mic-btn {
+    width: 62px; height: 62px;
+    border-radius: 50%;
+    background: rgba(77,216,232,0.08);
+    border: 1.5px solid var(--cyan);
+    color: var(--cyan);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    box-shadow: 0 0 0 0 rgba(77,216,232,0.4);
+  }
+  .mic-btn:hover { background: rgba(77,216,232,0.16); }
+  .mic-btn.on { background: var(--amber); border-color: var(--amber); color: #0a0e14; animation: micpulse 1.4s ease-in-out infinite; }
+  @keyframes micpulse { 0%,100% { box-shadow: 0 0 0 0 rgba(240,168,87,0.5); } 50% { box-shadow: 0 0 0 12px rgba(240,168,87,0); } }
+  .mic-btn svg { width: 26px; height: 26px; }
+
+  /* Log panel */
+  .log-panel { min-height: 320px; }
+  #log {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-right: 4px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cyan-dim) transparent;
+  }
+  #log::-webkit-scrollbar { width: 5px; }
+  #log::-webkit-scrollbar-thumb { background: var(--cyan-dim); }
+
+  .msg { max-width: 92%; font-size: 13.5px; line-height: 1.55; }
+  .msg .who {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    color: var(--text-muted);
+  }
+  .msg.user { align-self: flex-end; text-align: right; }
+  .msg.user .bubble { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); }
+  .msg.assistant .bubble { background: rgba(77,216,232,0.07); border: 1px solid var(--panel-border); }
+  .msg.tool .bubble { background: rgba(240,168,87,0.06); border: 1px solid var(--amber-dim); font-family: var(--font-mono); font-size: 11.5px; color: var(--amber); }
+  .bubble { padding: 10px 12px; border-radius: 3px; white-space: pre-wrap; }
+  .bubble img { max-width: 100%; margin-top: 8px; border: 1px solid rgba(255,255,255,0.1); }
+
+  /* Input bar */
+  .input-bar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    border-top: 1px solid var(--panel-border);
+    padding-top: 14px;
+    margin-top: 12px;
+  }
+  #textInput {
+    flex: 1;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 13.5px;
+    padding: 11px 14px;
+    border-radius: 3px;
+    outline: none;
+  }
+  #textInput:focus { border-color: var(--cyan); }
+  #sendBtn {
+    background: var(--cyan);
+    color: #061018;
+    border: none;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 1px;
+    padding: 11px 18px;
+    border-radius: 3px;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+  #sendBtn:hover { filter: brightness(1.1); }
+  #sendBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .hint { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); margin-top: 8px; letter-spacing: 0.5px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+  .tab-btn {
+    flex: 1;
+    background: transparent;
+    border: 1px solid var(--panel-border);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.5px;
+    padding: 7px 3px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    border-radius: 2px;
+  }
+  .tab-btn:hover { color: var(--cyan); }
+  .tab-btn.active { color: var(--cyan); border-color: var(--cyan); background: rgba(77,216,232,0.08); }
+
+  /* Solar system */
+  #solarSvg { width: 100%; height: auto; display: block; }
+  .orbit-ring { fill: none; stroke: rgba(77,216,232,0.14); stroke-width: 1; }
+  .planet-dot { cursor: pointer; transition: r 0.15s; }
+  .planet-dot:hover { filter: drop-shadow(0 0 5px currentColor); }
+  #solarMeta { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); margin-top: 6px; letter-spacing: 0.5px; display: flex; justify-content: space-between; }
+  #solarMeta button { background: transparent; border: 1px solid var(--panel-border); color: var(--cyan); font-family: var(--font-mono); font-size: 10px; padding: 4px 8px; cursor: pointer; border-radius: 2px; }
+  #planetInfo {
+    margin-top: 10px;
+    border: 1px solid var(--panel-border);
+    padding: 10px;
+    font-size: 12px;
+    display: none;
+  }
+  #planetInfo.show { display: block; }
+  #planetInfo .pi-title { font-family: var(--font-mono); color: var(--cyan); font-size: 12px; letter-spacing: 1px; margin-bottom: 6px; }
+  #planetInfo .pi-row { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; padding: 3px 0; color: var(--text-muted); }
+  #planetInfo .pi-row span:last-child { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="brand">
+      <h1>ORBIT</h1>
+      <span>Space Intelligence System</span>
+    </div>
+    <div id="clock">— — : — — : — — UTC</div>
+  </header>
+
+  <div class="grid">
+
+    <!-- Telemetry / Solar System panel -->
+    <section class="panel">
+      <div class="panel-title">Orbit Deck</div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="telemetry">Telemetry</button>
+        <button class="tab-btn" data-tab="solar">Solar System</button>
+      </div>
+
+      <div class="tab-content" id="tab-telemetry">
+        <div class="telemetry-row"><span class="label">ISS LAT</span><span class="value" id="issLat">—</span></div>
+        <div class="telemetry-row"><span class="label">ISS LON</span><span class="value" id="issLon">—</span></div>
+        <div class="telemetry-row"><span class="label">ALTITUDE</span><span class="value" id="issAlt">—</span></div>
+        <div class="telemetry-row"><span class="label">VELOCITY</span><span class="value" id="issVel">—</span></div>
+        <div class="telemetry-row"><span class="label">CREW ONBOARD</span><span class="value hi" id="crewCount">—</span></div>
+        <button id="refreshTelemetry">↻ Refresh Feed</button>
+        <div class="apod-thumb" id="apodThumb"></div>
+      </div>
+
+      <div class="tab-content" id="tab-solar" style="display:none;">
+        <svg id="solarSvg" viewBox="0 0 300 300">
+          <defs>
+            <filter id="sunGlow" x="-100%" y="-100%" width="300%" height="300%">
+              <feGaussianBlur stdDeviation="4" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <circle class="orbit-ring" cx="150" cy="150" r="35"/>
+          <circle class="orbit-ring" cx="150" cy="150" r="47"/>
+          <circle class="orbit-ring" cx="150" cy="150" r="59"/>
+          <circle class="orbit-ring" cx="150" cy="150" r="71"/>
+          <circle class="orbit-ring" cx="150" cy="150" r="92"/>
+          <circle class="orbit-ring" cx="150" cy="150" r="110"/>
+          <circle class="orbit-ring" cx="150" cy="150" r="126"/>
+          <circle class="orbit-ring" cx="150" cy="150" r="140"/>
+          <circle cx="150" cy="150" r="11" fill="#f0a857" filter="url(#sunGlow)"><title>ดวงอาทิตย์ (Sun)</title></circle>
+          <g id="planetsLayer"></g>
+        </svg>
+        <div id="solarMeta">
+          <span id="solarUpdated">คำนวณตำแหน่งจริง ณ —</span>
+          <button id="refreshSolar">↻ อัปเดต</button>
+        </div>
+        <div class="hint">ตำแหน่งคำนวณจากองค์ประกอบวงโคจรจริง (Keplerian elements) ระยะทางบนหน้าจอใช้สเกลแบบไม่เชิงเส้นเพื่อให้มองเห็นดาวชั้นในได้ชัดขึ้น — คลิกที่ดาวเพื่อดูข้อมูล</div>
+        <div id="planetInfo"></div>
+      </div>
+    </section>
+
+    <!-- Core panel -->
+    <section class="panel core-panel">
+      <div class="core-wrap" id="coreWrap">
+        <svg viewBox="0 0 220 220">
+          <g class="ring-outer">
+            <circle class="ring" cx="110" cy="110" r="98"/>
+            <circle class="ring-tick" cx="110" cy="12" r="2.5"/>
+            <circle class="ring-tick" cx="110" cy="208" r="2.5"/>
+          </g>
+          <g class="ring-mid">
+            <circle class="ring" cx="110" cy="110" r="78" stroke-dasharray="4 6"/>
+          </g>
+          <circle class="core-center" cx="110" cy="110" r="46"/>
+          <circle class="core-dot" cx="110" cy="110" r="20"/>
+        </svg>
+      </div>
+      <div id="statusText">SYSTEM IDLE</div>
+      <div id="statusSub">พูดหรือพิมพ์เพื่อเริ่มสนทนากับ ORBIT</div>
+      <button class="mic-btn" id="micBtn" title="เปิด/ปิดไมโครโฟน">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="23"/>
+          <line x1="8" y1="23" x2="16" y2="23"/>
+        </svg>
+      </button>
+    </section>
+
+    <!-- Log panel -->
+    <section class="panel log-panel">
+      <div class="panel-title">Comm Log</div>
+      <div id="log"></div>
+      <div class="input-bar">
+        <input type="text" id="textInput" placeholder="พิมพ์คำสั่งถึง ORBIT..." autocomplete="off">
+        <button id="sendBtn">ส่ง</button>
+      </div>
+      <div class="hint">ลองถาม: "ISS ตอนนี้อยู่ตรงไหน" · "มีใครอยู่บนอวกาศบ้าง" · "ภาพดาราศาสตร์วันนี้คืออะไร"</div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+// ---------- Clock ----------
+function tickClock(){
+  const d = new Date();
+  const p = n => String(n).padStart(2,'0');
+  document.getElementById('clock').textContent =
+    `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())} UTC`;
+}
+setInterval(tickClock, 1000); tickClock();
+
+// ---------- State ----------
+const coreWrap = document.getElementById('coreWrap');
+const statusText = document.getElementById('statusText');
+const statusSub = document.getElementById('statusSub');
+const log = document.getElementById('log');
+let history = [];
+let busy = false;
+
+function setState(state, sub){
+  coreWrap.className = 'core-wrap' + (state !== 'idle' ? ' ' + state : '');
+  const labels = { idle: 'SYSTEM IDLE', listening: 'LISTENING', thinking: 'PROCESSING', speaking: 'RESPONDING', error: 'ERROR' };
+  statusText.textContent = labels[state] || state.toUpperCase();
+  if (sub !== undefined) statusSub.textContent = sub;
+}
+
+function addMsg(who, text, isHtml){
+  const div = document.createElement('div');
+  div.className = 'msg ' + who;
+  const bubble = isHtml ? text : text.replace(/</g,'&lt;');
+  div.innerHTML = `<div class="who">${who === 'user' ? 'คุณ' : who === 'tool' ? 'ระบบ' : 'ORBIT'}</div><div class="bubble">${bubble}</div>`;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+// ---------- Telemetry ----------
+async function refreshTelemetry(){
+  try {
+    const iss = await fetch('https://api.wheretheiss.at/v1/satellites/25544').then(r => r.json());
+    document.getElementById('issLat').textContent = iss.latitude.toFixed(2) + '°';
+    document.getElementById('issLon').textContent = iss.longitude.toFixed(2) + '°';
+    document.getElementById('issAlt').textContent = iss.altitude.toFixed(1) + ' km';
+    document.getElementById('issVel').textContent = iss.velocity.toFixed(0) + ' km/h';
+  } catch(e) {
+    document.getElementById('issLat').textContent = 'N/A';
+  }
+  try {
+    const astros = await fetch('https://api.open-notify.org/astros.json').then(r => r.json());
+    document.getElementById('crewCount').textContent = astros.number + ' คน';
+  } catch(e) {
+    document.getElementById('crewCount').textContent = 'N/A';
+  }
+}
+document.getElementById('refreshTelemetry').addEventListener('click', refreshTelemetry);
+refreshTelemetry();
+setInterval(refreshTelemetry, 60000);
+
+// ---------- Tabs ----------
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).style.display = 'block';
+  });
+});
+
+// ---------- Solar System: real orbital mechanics ----------
+// J2000.0 osculating orbital elements (NASA JPL "Keplerian Elements for
+// Approximate Positions of the Major Planets"), propagated forward using
+// each planet's true orbital period. Eccentricity + Kepler's equation are
+// solved so both the angle and heliocentric distance reflect real orbits.
+const PLANETS = [
+  { id: 'mercure',  th: 'ดาวพุธ',      en: 'Mercury', color: '#b0b0b0', a: 0.38709927, e: 0.20563593, L0: 252.25032350, peri: 77.45779628,  periodDays: 87.9691 },
+  { id: 'venus',    th: 'ดาวศุกร์',    en: 'Venus',   color: '#e8c07d', a: 0.72333566, e: 0.00677672, L0: 181.97909950, peri: 131.60246718, periodDays: 224.701 },
+  { id: 'terre',    th: 'โลก',         en: 'Earth',   color: '#4dd8e8', a: 1.00000261, e: 0.01671123, L0: 100.46457166, peri: 102.93768193, periodDays: 365.256 },
+  { id: 'mars',     th: 'ดาวอังคาร',   en: 'Mars',    color: '#e07856', a: 1.52371034, e: 0.09339410, L0: 355.44656795, peri: 336.05637959, periodDays: 686.980 },
+  { id: 'jupiter',  th: 'ดาวพฤหัสบดี', en: 'Jupiter', color: '#d9a066', a: 5.20288700, e: 0.04838624, L0: 34.39644051,  peri: 14.72847983,  periodDays: 4332.59 },
+  { id: 'saturne',  th: 'ดาวเสาร์',    en: 'Saturn',  color: '#e8d4a0', a: 9.53667594, e: 0.05386179, L0: 49.95424423,  peri: 92.59887831,  periodDays: 10759.2 },
+  { id: 'uranus',   th: 'ดาวยูเรนัส',  en: 'Uranus',  color: '#9fdde0', a: 19.1891646, e: 0.04725744, L0: 313.23810451, peri: 170.95427630, periodDays: 30685.4 },
+  { id: 'neptune',  th: 'ดาวเนปจูน',   en: 'Neptune', color: '#5b7fe0', a: 30.0699228, e: 0.00859048, L0: 304.87997031, peri: 44.96476227,  periodDays: 60189.0 },
+];
+const A_MIN = 0.387, A_MAX = 30.07, R_MIN = 22, R_MAX = 140;
+
+function toJulianDate(date){
+  return date.getTime() / 86400000 + 2440587.5;
+}
+
+function solveKepler(M_rad, e){
+  let E = M_rad;
+  for (let i = 0; i < 8; i++){
+    E = E - (E - e * Math.sin(E) - M_rad) / (1 - e * Math.cos(E));
+  }
+  return E;
+}
+
+function computePlanetState(planet, jd){
+  const d = jd - 2451545.0; // days since J2000.0
+  let L = (planet.L0 + (360 / planet.periodDays) * d) % 360;
+  if (L < 0) L += 360;
+  let M = (L - planet.peri) % 360;
+  if (M < 0) M += 360;
+  const Mrad = M * Math.PI / 180;
+  const E = solveKepler(Mrad, planet.e);
+  const trueAnomaly = 2 * Math.atan2(
+    Math.sqrt(1 + planet.e) * Math.sin(E / 2),
+    Math.sqrt(1 - planet.e) * Math.cos(E / 2)
+  );
+  const r = planet.a * (1 - planet.e * Math.cos(E)); // AU, heliocentric distance
+  let lambda = (trueAnomaly * 180 / Math.PI + planet.peri) % 360; // ecliptic longitude
+  if (lambda < 0) lambda += 360;
+  return { r, lambda, L };
+}
+
+function renderSolarSystem(){
+  const layer = document.getElementById('planetsLayer');
+  layer.innerHTML = '';
+  const jd = toJulianDate(new Date());
+  PLANETS.forEach(p => {
+    const state = computePlanetState(p, jd);
+    const px = R_MIN + (R_MAX - R_MIN) * Math.sqrt((p.a - A_MIN) / (A_MAX - A_MIN));
+    const rad = state.lambda * Math.PI / 180;
+    const x = 150 + px * Math.cos(rad);
+    const y = 150 + px * Math.sin(rad);
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', x.toFixed(2));
+    c.setAttribute('cy', y.toFixed(2));
+    c.setAttribute('r', p.id === 'jupiter' || p.id === 'saturne' ? 5.5 : 3.4);
+    c.setAttribute('fill', p.color);
+    c.setAttribute('class', 'planet-dot');
+    c.dataset.id = p.id;
+    const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+    title.textContent = `${p.th} (${p.en}) — ${state.r.toFixed(2)} AU`;
+    c.appendChild(title);
+    c.addEventListener('click', () => showPlanetInfo(p, state));
+    layer.appendChild(c);
+  });
+  const now = new Date();
+  document.getElementById('solarUpdated').textContent =
+    'คำนวณตำแหน่งจริง ณ ' + now.toLocaleString('th-TH', { hour12: false });
+}
+
+async function showPlanetInfo(planet, state){
+  const box = document.getElementById('planetInfo');
+  box.classList.add('show');
+  box.innerHTML = `
+    <div class="pi-title">${planet.th} (${planet.en})</div>
+    <div class="pi-row"><span>ระยะจากดวงอาทิตย์ตอนนี้</span><span>${state.r.toFixed(3)} AU</span></div>
+    <div class="pi-row"><span>ลองจิจูดสุริยวิถี</span><span>${state.lambda.toFixed(1)}°</span></div>
+    <div class="pi-row"><span>กำลังโหลดข้อมูลกายภาพ...</span><span></span></div>
+  `;
+  try {
+    const data = await fetch(`https://api.le-systeme-solaire.net/rest/bodies/${planet.id}`).then(r => r.json());
+    const moons = data.moons ? data.moons.length : 0;
+    box.innerHTML = `
+      <div class="pi-title">${planet.th} (${planet.en})</div>
+      <div class="pi-row"><span>ระยะจากดวงอาทิตย์ตอนนี้</span><span>${state.r.toFixed(3)} AU</span></div>
+      <div class="pi-row"><span>ลองจิจูดสุริยวิถี</span><span>${state.lambda.toFixed(1)}°</span></div>
+      <div class="pi-row"><span>รัศมีเฉลี่ย</span><span>${data.meanRadius ? data.meanRadius.toLocaleString() + ' km' : 'N/A'}</span></div>
+      <div class="pi-row"><span>แรงโน้มถ่วง</span><span>${data.gravity ? data.gravity + ' m/s²' : 'N/A'}</span></div>
+      <div class="pi-row"><span>คาบการหมุนรอบตัวเอง</span><span>${data.sideralRotation ? data.sideralRotation.toFixed(1) + ' ชม.' : 'N/A'}</span></div>
+      <div class="pi-row"><span>จำนวนดวงจันทร์</span><span>${moons}</span></div>
+    `;
+  } catch(e) {
+    box.innerHTML += `<div class="pi-row"><span>ข้อมูลกายภาพ</span><span>ดึงไม่สำเร็จ</span></div>`;
+  }
+}
+
+document.getElementById('refreshSolar').addEventListener('click', renderSolarSystem);
+renderSolarSystem();
+setInterval(renderSolarSystem, 60000);
+
+// ---------- Tools ----------
+const tools = [
+  {
+    name: "get_iss_location",
+    description: "ดึงตำแหน่งปัจจุบันของสถานีอวกาศนานาชาติ (ISS) แบบเรียลไทม์ ได้แก่ ละติจูด ลองจิจูด ระดับความสูง และความเร็ว",
+    input_schema: { type: "object", properties: {} }
+  },
+  {
+    name: "get_people_in_space",
+    description: "ดึงจำนวนและรายชื่อนักบินอวกาศที่อยู่ในอวกาศขณะนี้",
+    input_schema: { type: "object", properties: {} }
+  },
+  {
+    name: "get_apod",
+    description: "ดึงภาพดาราศาสตร์ประจำวันจาก NASA (Astronomy Picture of the Day) พร้อมคำอธิบาย",
+    input_schema: {
+      type: "object",
+      properties: { date: { type: "string", description: "วันที่รูปแบบ YYYY-MM-DD (ไม่ระบุ = วันนี้)" } }
+    }
+  },
+  {
+    name: "get_planet_position",
+    description: "คำนวณตำแหน่งจริงปัจจุบันของดาวเคราะห์ (ระยะจากดวงอาทิตย์เป็น AU และลองจิจูดสุริยวิถี) จากองค์ประกอบวงโคจรจริง",
+    input_schema: {
+      type: "object",
+      properties: { planet: { type: "string", description: "ชื่อดาวเคราะห์ภาษาอังกฤษ เช่น Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune" } },
+      required: ["planet"]
+    }
+  }
+];
+
+async function runTool(name, input){
+  if (name === 'get_iss_location'){
+    const iss = await fetch('https://api.wheretheiss.at/v1/satellites/25544').then(r => r.json());
+    return JSON.stringify({
+      latitude: iss.latitude, longitude: iss.longitude,
+      altitude_km: iss.altitude, velocity_kmh: iss.velocity,
+      timestamp: iss.timestamp
+    });
+  }
+  if (name === 'get_people_in_space'){
+    const data = await fetch('https://api.open-notify.org/astros.json').then(r => r.json());
+    return JSON.stringify(data);
+  }
+  if (name === 'get_apod'){
+    const dateParam = input && input.date ? `&date=${input.date}` : '';
+    const data = await fetch(`https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY${dateParam}`).then(r => r.json());
+    if (data.url){
+      const thumb = document.getElementById('apodThumb');
+      thumb.innerHTML = `<img src="${data.url}" alt="${data.title}"><div>${data.title} — ${data.date}</div>`;
+      thumb.classList.add('show');
+    }
+    return JSON.stringify({ title: data.title, date: data.date, explanation: data.explanation, url: data.url });
+  }
+  if (name === 'get_planet_position'){
+    const query = (input.planet || '').toLowerCase();
+    const planet = PLANETS.find(p => p.en.toLowerCase() === query || p.id === query);
+    if (!planet) return JSON.stringify({ error: 'ไม่พบดาวเคราะห์นี้' });
+    const state = computePlanetState(planet, toJulianDate(new Date()));
+    return JSON.stringify({
+      planet: planet.en, distance_from_sun_au: Number(state.r.toFixed(4)),
+      ecliptic_longitude_deg: Number(state.lambda.toFixed(2))
+    });
+  }
+  return JSON.stringify({ error: 'unknown tool' });
+}
+
+// ---------- Claude brain ----------
+const SYSTEM_PROMPT = `คุณคือ ORBIT ผู้ช่วย AI ส่วนตัวที่เชี่ยวชาญด้านอวกาศ บุคลิกสุภาพ กระชับ มั่นใจ มืออาชีพแบบผู้ช่วยส่วนตัวระดับสูง ตอบเป็นภาษาไทยเสมอ ตอบให้กระชับเหมาะกับการอ่าน/ฟัง (ไม่เกิน 3-4 ประโยคต่อคำตอบ เว้นแต่ผู้ใช้ขอรายละเอียดเพิ่ม) เมื่อผู้ใช้ถามข้อมูลอวกาศแบบเรียลไทม์ เช่น ตำแหน่ง ISS นักบินอวกาศ ภาพดาราศาสตร์ประจำวัน หรือตำแหน่งดาวเคราะห์ ให้เรียกใช้เครื่องมือที่มีเสมอแทนการเดา`;
+
+async function callClaude(){
+  let loopGuard = 0;
+  while (loopGuard++ < 5){
+    const resp = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: history,
+        tools: tools
+      })
+    });
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error.message || 'API error');
+
+    const toolUses = data.content.filter(b => b.type === 'tool_use');
+    const textBlocks = data.content.filter(b => b.type === 'text').map(b => b.text).join('\n');
+
+    history.push({ role: 'assistant', content: data.content });
+
+    if (toolUses.length === 0){
+      return textBlocks;
+    }
+
+    // Execute tools, feed results back
+    setState('thinking', 'กำลังดึงข้อมูลอวกาศ...');
+    const toolResults = [];
+    for (const tu of toolUses){
+      addMsg('tool', `⟶ เรียกใช้: ${tu.name}`);
+      let result;
+      try { result = await runTool(tu.name, tu.input); }
+      catch(e){ result = JSON.stringify({ error: String(e) }); }
+      toolResults.push({ type: 'tool_result', tool_use_id: tu.id, content: result });
+    }
+    history.push({ role: 'user', content: toolResults });
+  }
+  return "ขออภัย ระบบประมวลผลนานเกินไป กรุณาลองใหม่อีกครั้ง";
+}
+
+function speak(text){
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'th-TH';
+  utter.rate = 1.02;
+  const voices = window.speechSynthesis.getVoices();
+  const thVoice = voices.find(v => v.lang === 'th-TH');
+  if (thVoice) utter.voice = thVoice;
+  utter.onstart = () => setState('speaking', '');
+  utter.onend = () => setState('idle', 'พูดหรือพิมพ์เพื่อสนทนากับ ORBIT ต่อ');
+  window.speechSynthesis.speak(utter);
+}
+
+async function handleUserMessage(text){
+  if (!text.trim() || busy) return;
+  busy = true;
+  document.getElementById('sendBtn').disabled = true;
+  addMsg('user', text);
+  history.push({ role: 'user', content: text });
+  setState('thinking', 'กำลังประมวลผล...');
+  try {
+    const reply = await callClaude();
+    addMsg('assistant', reply);
+    speak(reply);
+  } catch(e) {
+    setState('error', 'เกิดข้อผิดพลาดในการเชื่อมต่อ');
+    addMsg('assistant', 'ขออภัยครับ เกิดข้อผิดพลาดในการเชื่อมต่อระบบ: ' + e.message);
+  } finally {
+    busy = false;
+    document.getElementById('sendBtn').disabled = false;
+  }
+}
+
+// ---------- Text input ----------
+document.getElementById('sendBtn').addEventListener('click', () => {
+  const input = document.getElementById('textInput');
+  const val = input.value;
+  input.value = '';
+  handleUserMessage(val);
+});
+document.getElementById('textInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter'){
+    const val = e.target.value;
+    e.target.value = '';
+    handleUserMessage(val);
+  }
+});
+
+// ---------- Voice input ----------
+const micBtn = document.getElementById('micBtn');
+let recognition = null;
+let listening = false;
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if (SpeechRecognition){
+  recognition = new SpeechRecognition();
+  recognition.lang = 'th-TH';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = () => { listening = true; micBtn.classList.add('on'); setState('listening', 'กำลังฟัง...'); };
+  recognition.onend = () => { listening = false; micBtn.classList.remove('on'); if (!busy) setState('idle', 'พูดหรือพิมพ์เพื่อเริ่มสนทนากับ ORBIT'); };
+  recognition.onerror = () => { listening = false; micBtn.classList.remove('on'); setState('idle', 'ไม่สามารถรับเสียงได้ ลองอีกครั้ง'); };
+  recognition.onresult = (event) => {
+    const transcript = event.results[0][0].transcript;
+    handleUserMessage(transcript);
+  };
+
+  micBtn.addEventListener('click', () => {
+    if (listening) { recognition.stop(); }
+    else { window.speechSynthesis.cancel(); recognition.start(); }
+  });
+} else {
+  micBtn.addEventListener('click', () => {
+    setState('error', 'เบราว์เซอร์นี้ไม่รองรับการรับเสียง ใช้ Chrome บนคอมพิวเตอร์');
+  });
+  micBtn.title = 'เบราว์เซอร์นี้ไม่รองรับการสั่งงานด้วยเสียง';
+}
+
+// Warm up voices list (some browsers load async)
+if ('speechSynthesis' in window){
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+}
+
+addMsg('assistant', 'ระบบพร้อมทำงาน — ผมคือ ORBIT ผู้ช่วยด้านข่าวกรองอวกาศของคุณ มีอะไรให้ช่วยครับ?');
+</script>
+</body>
+</html>
